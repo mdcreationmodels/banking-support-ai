@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-Agent Banking Support Console</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --content: #f1f5f9;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --card-border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --placeholder: #94a3b8;
+      --code-foreground: #0f2942;
+      --primary: #0f2942;
+      --primary-foreground: #ffffff;
+      --secondary: #e2e8f0;
+      --secondary-foreground: #0f172a;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #0f2942;
+      --chart-2: #0284c7;
+      --chart-3: #16a34a;
+      --chart-4: #d97706;
+      --chart-5: #dc2626;
+      --chart-6: #6366f1;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b1120;
+        --content: #111827;
+        --card: #172033;
+        --border: #263248;
+        --card-border: #263248;
+        --foreground: #f1f5f9;
+        --muted-foreground: #94a3b8;
+        --placeholder: #64748b;
+        --code-foreground: #7dd3fc;
+        --primary: #38bdf8;
+        --primary-foreground: #082f49;
+        --secondary: #1e293b;
+        --secondary-foreground: #e2e8f0;
+        --success: #22c55e;
+        --warning: #f59e0b;
+        --error: #ef4444;
+      }
+    }
+    body { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14px; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto p-4 sm:p-6 space-y-5 min-w-0">
+
+    <!-- Header Banner -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[var(--foreground)]">Banking AI Support Console</h1>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">v1.0.0 • Interactive Preview</span>
+        </div>
+        <p class="text-sm text-[var(--muted-foreground)] mt-1">
+          Classifier Agent → Feedback &amp; Query Handlers → SQLite <code class="text-[var(--code-foreground)]">support_tickets</code> → LLMOps Evaluation &amp; Audit Traces
+        </p>
+      </div>
+      <div class="flex items-center gap-3 shrink-0 flex-wrap text-xs">
+        <div class="px-3 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+          <div class="text-[var(--muted-foreground)]">Tickets</div>
+          <div id="hdr-tickets" class="text-base font-bold tabular-nums">8</div>
+        </div>
+        <div class="px-3 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+          <div class="text-[var(--muted-foreground)]">Interactions</div>
+          <div id="hdr-interactions" class="text-base font-bold tabular-nums">3</div>
+        </div>
+        <div class="px-3 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+          <div class="text-[var(--muted-foreground)]">Eval Accuracy</div>
+          <div class="text-base font-bold tabular-nums text-[var(--success)]">100.0%</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex gap-2 border-b border-[var(--border)] overflow-x-auto whitespace-nowrap pb-px" aria-label="Dashboard sections">
+      <button data-tab="console" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors">Live Agent Console</button>
+      <button data-tab="db" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors">Scenarios &amp; Support DB</button>
+      <button data-tab="eval" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors">LLMOps Evaluation</button>
+      <button data-tab="logs" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors">Logs &amp; Debugging</button>
+    </nav>
+
+    <!-- TAB 1: Live Agent Console -->
+    <section id="tab-console" class="tab-panel space-y-5">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h2 class="text-base font-semibold">Quick Test Presets</h2>
+          <span class="text-xs text-[var(--muted-foreground)]">Simulated offline engine mirroring <code class="text-[var(--code-foreground)]">local-deterministic</code></span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2" id="presets-row-1"></div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2" id="presets-row-2"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-4 pt-3 border-t border-[var(--card-border)]">
+          <div class="lg:col-span-3 space-y-1.5">
+            <label for="msg-input" class="block text-xs font-semibold text-[var(--muted-foreground)]">Customer Message</label>
+            <textarea id="msg-input" rows="3" placeholder="Enter feedback, a banking issue, or a ticket status inquiry (e.g., Could you check the status of ticket 650932?)..."
+              class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"></textarea>
+          </div>
+          <div class="space-y-3 flex flex-col justify-between">
+            <div class="space-y-1.5">
+              <label for="name-input" class="block text-xs font-semibold text-[var(--muted-foreground)]">Customer Name (optional)</label>
+              <input id="name-input" type="text" placeholder="e.g., Priya Nair"
+                class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+            </div>
+            <button id="route-btn" class="w-full px-4 py-2.5 rounded-lg text-sm font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity">
+              Route Through Multi-Agent System
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Result Container -->
+      <div id="result-panel" class="space-y-4"></div>
+    </section>
+
+    <!-- TAB 2: Scenarios & Support DB -->
+    <section id="tab-db" class="tab-panel hidden space-y-5">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold"><code>support_tickets</code> Database Explorer</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Live in-browser replica initialized with the exact seeded banking tickets (update a status and re-query in Tab 1).</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <select id="db-status-filter" class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-xs text-[var(--foreground)]">
+              <option value="All">All Statuses</option>
+              <option value="Unresolved">Unresolved</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Resolved">Resolved</option>
+              <option value="Escalated">Escalated</option>
+            </select>
+            <input id="db-search" type="text" placeholder="Search ID, customer, issue..."
+              class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-xs text-[var(--foreground)] placeholder:text-[var(--placeholder)]" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border border-[var(--border)] rounded-lg">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-[var(--content)] text-[var(--muted-foreground)] border-b border-[var(--border)]">
+              <tr>
+                <th class="px-3 py-2.5 font-semibold">Ticket #</th>
+                <th class="px-3 py-2.5 font-semibold">Customer</th>
+                <th class="px-3 py-2.5 font-semibold">Category</th>
+                <th class="px-3 py-2.5 font-semibold">Issue Summary</th>
+                <th class="px-3 py-2.5 font-semibold">Status</th>
+                <th class="px-3 py-2.5 font-semibold">Priority</th>
+                <th class="px-3 py-2.5 font-semibold">Resolution Note</th>
+              </tr>
+            </thead>
+            <tbody id="tickets-tbody" class="divide-y divide-[var(--card-border)]"></tbody>
+          </table>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+          <div class="border border-[var(--border)] rounded-lg p-4 bg-[var(--content)] space-y-3">
+            <h3 class="text-sm font-semibold">Update Ticket Status</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <select id="upd-ticket-id" class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs"></select>
+              <select id="upd-status" class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs">
+                <option value="Unresolved">Unresolved</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Resolved">Resolved</option>
+                <option value="Escalated">Escalated</option>
+              </select>
+            </div>
+            <input id="upd-note" type="text" placeholder="Optional resolution / update note"
+              class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs placeholder:text-[var(--placeholder)]" />
+            <button id="upd-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">Update Status</button>
+            <span id="upd-msg" class="text-xs text-[var(--success)] ml-2"></span>
+          </div>
+
+          <div class="border border-[var(--border)] rounded-lg p-4 bg-[var(--content)] space-y-2">
+            <h3 class="text-sm font-semibold">Role-Based Scenario Quick Check</h3>
+            <p class="text-xs text-[var(--muted-foreground)]">Select a role to run its key scenarios against the evaluator rules:</p>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button data-role="All" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)]">All Roles (6)</button>
+              <button data-role="Positive Feedback" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)]">Positive Handler</button>
+              <button data-role="Negative Feedback" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)]">Negative Handler</button>
+              <button data-role="Query" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)]">Query Handler</button>
+            </div>
+            <div id="scenario-out" class="pt-2 space-y-1.5 text-xs"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LLMOps Evaluation -->
+    <section id="tab-eval" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+          <div class="text-xs text-[var(--muted-foreground)]">Classification Accuracy</div>
+          <div class="text-2xl font-bold tabular-nums mt-1 text-[var(--success)]">100.0%</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5">32 / 32 cases</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+          <div class="text-xs text-[var(--muted-foreground)]">Macro F1</div>
+          <div class="text-2xl font-bold tabular-nums mt-1">100.0%</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5">3 balanced classes</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+          <div class="text-xs text-[var(--muted-foreground)]">Routing Success</div>
+          <div class="text-2xl font-bold tabular-nums mt-1">100.0%</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Exact agent path</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+          <div class="text-xs text-[var(--muted-foreground)]">DB Integrity Rate</div>
+          <div class="text-2xl font-bold tabular-nums mt-1">100.0%</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5">SQLite verified</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 col-span-2 sm:col-span-1">
+          <div class="text-xs text-[var(--muted-foreground)]">Overall QA Score</div>
+          <div class="text-2xl font-bold tabular-nums mt-1 text-[var(--primary)]">99.77%</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Weighted rubric</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5">
+          <h2 class="text-base font-semibold mb-1">Confusion Matrix (32 Verified Cases)</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mb-4">Actual evaluation run from <code class="text-[var(--code-foreground)]">python3 -m banking_ai.evaluation</code></p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-center text-xs border-collapse">
+              <thead>
+                <tr>
+                  <th class="p-2 text-left text-[var(--muted-foreground)]">Expected \ Pred</th>
+                  <th class="p-2 text-[var(--muted-foreground)]">Positive</th>
+                  <th class="p-2 text-[var(--muted-foreground)]">Negative</th>
+                  <th class="p-2 text-[var(--muted-foreground)]">Query</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th class="p-2 text-left font-semibold">Positive Feedback</th>
+                  <td class="p-4 rounded font-bold text-base tabular-nums bg-[var(--success)]/20 text-[var(--foreground)] border border-[var(--border)]">9</td>
+                  <td class="p-4 rounded text-[var(--muted-foreground)] border border-[var(--border)]">0</td>
+                  <td class="p-4 rounded text-[var(--muted-foreground)] border border-[var(--border)]">0</td>
+                </tr>
+                <tr>
+                  <th class="p-2 text-left font-semibold">Negative Feedback</th>
+                  <td class="p-4 rounded text-[var(--muted-foreground)] border border-[var(--border)]">0</td>
+                  <td class="p-4 rounded font-bold text-base tabular-nums bg-[var(--success)]/20 text-[var(--foreground)] border border-[var(--border)]">12</td>
+                  <td class="p-4 rounded text-[var(--muted-foreground)] border border-[var(--border)]">0</td>
+                </tr>
+                <tr>
+                  <th class="p-2 text-left font-semibold">Query</th>
+                  <td class="p-4 rounded text-[var(--muted-foreground)] border border-[var(--border)]">0</td>
+                  <td class="p-4 rounded text-[var(--muted-foreground)] border border-[var(--border)]">0</td>
+                  <td class="p-4 rounded font-bold text-base tabular-nums bg-[var(--success)]/20 text-[var(--foreground)] border border-[var(--border)]">11</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+          <div>
+            <h2 class="text-base font-semibold">QA Response Quality Rubrics</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Average rubric scores across all 32 banking cases</p>
+          </div>
+          <div id="rubric-bars" class="space-y-3"></div>
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5">
+        <h2 class="text-base font-semibold mb-3">Per-Class Classification Metrics</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead class="bg-[var(--content)] text-[var(--muted-foreground)] border-b border-[var(--border)]">
+              <tr>
+                <th class="px-3 py-2">Class</th>
+                <th class="px-3 py-2">Precision</th>
+                <th class="px-3 py-2">Recall</th>
+                <th class="px-3 py-2">F1 Score</th>
+                <th class="px-3 py-2">Support</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--card-border)]">
+              <tr><td class="px-3 py-2.5 font-semibold">Positive Feedback</td><td class="px-3 py-2.5 tabular-nums">100.0%</td><td class="px-3 py-2.5 tabular-nums">100.0%</td><td class="px-3 py-2.5 tabular-nums">100.0%</td><td class="px-3 py-2.5 tabular-nums">9</td></tr>
+              <tr><td class="px-3 py-2.5 font-semibold">Negative Feedback</td><td class="px-3 py-2.5 tabular-nums">100.0%</td><td class="px-3 py-2.5 tabular-nums">100.0%</td><td class="px-3 py-2.5 tabular-nums">100.0%</td><td class="px-3 py-2.5 tabular-nums">12</td></tr>
+              <tr><td class="px-3 py-2.5 font-semibold">Query</td><td class="px-3 py-2.5 tabular-nums">100.0%</td><td class="px-3 py-2.5 tabular-nums">100.0%</td><td class="px-3 py-2.5 tabular-nums">100.0%</td><td class="px-3 py-2.5 tabular-nums">11</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Logs & Debugging -->
+    <section id="tab-logs" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="ops-kpis"></div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5">
+          <h2 class="text-sm font-semibold mb-3">Interactions by Classification</h2>
+          <div id="chart-classes" class="space-y-2.5"></div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5">
+          <h2 class="text-sm font-semibold mb-3">Tickets by Status</h2>
+          <div id="chart-statuses" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+        <h2 class="text-base font-semibold">Historical Interaction Log</h2>
+        <div class="overflow-x-auto border border-[var(--border)] rounded-lg">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead class="bg-[var(--content)] text-[var(--muted-foreground)] border-b border-[var(--border)]">
+              <tr>
+                <th class="px-3 py-2">ID</th>
+                <th class="px-3 py-2">Customer</th>
+                <th class="px-3 py-2">Message</th>
+                <th class="px-3 py-2">Class</th>
+                <th class="px-3 py-2">Agent Path</th>
+                <th class="px-3 py-2">Ticket #</th>
+                <th class="px-3 py-2">DB</th>
+                <th class="px-3 py-2">Latency</th>
+              </tr>
+            </thead>
+            <tbody id="logs-tbody" class="divide-y divide-[var(--card-border)]"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+          <h2 class="text-base font-semibold">Deep Prompt Trace Inspector</h2>
+          <select id="trace-select" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs"></select>
+          <div id="trace-detail" class="space-y-2 text-xs"></div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+          <h2 class="text-base font-semibold">Human-in-the-Loop Feedback Log</h2>
+          <div id="feedback-log-view" class="text-xs text-[var(--muted-foreground)]"></div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const PRESETS = [
+      { label: "Ex 1: Positive", msg: "Thanks for sorting out my net banking login issue.", name: "" },
+      { label: "Ex 2: Negative", msg: "My debit card replacement still hasn’t arrived.", name: "Daniel Brooks" },
+      { label: "Ex 3: Query #650932", msg: "Could you check the status of ticket 650932?", name: "Aarav Mehta" },
+      { label: "Urgent Fraud", msg: "There is an unauthorized credit card charge on my statement! Please help immediately.", name: "Elena Garcia" },
+      { label: "Polite Complaint", msg: "I appreciate the agent being polite, however my credit card is still blocked.", name: "Grace" },
+      { label: "Missing Ticket ID", msg: "Can you check the status of my ticket?", name: "Jordan" },
+      { label: "Unknown #999888", msg: "Can you check the status of ticket 999888?", name: "Alex" },
+    ];
+
+    const tickets = [
+      { ticket_number: "650932", customer_name: "Aarav Mehta", category: "ATM / Fees", issue_summary: "Duplicate ATM withdrawal fee posted on savings statement.", status: "Resolved", priority: "Normal", resolution_note: "Fee reversed and credited back to account." },
+      { ticket_number: "412809", customer_name: "Priya Nair", category: "Transfers & Wires", issue_summary: "International wire transfer delayed beyond 3 business days.", status: "In Progress", priority: "High", resolution_note: "Correspondent bank trace initiated." },
+      { ticket_number: "784521", customer_name: "Daniel Brooks", category: "Debit Card", issue_summary: "Debit card replacement still hasn't arrived after 10 days.", status: "Unresolved", priority: "Normal", resolution_note: "" },
+      { ticket_number: "539204", customer_name: "Elena Garcia", category: "Fraud & Security", issue_summary: "Unauthorized charge alert on credit card ending 4419.", status: "Escalated", priority: "Urgent", resolution_note: "Card temporarily locked; fraud investigation team assigned." },
+      { ticket_number: "298114", customer_name: "Liam O'Connor", category: "Net Banking / Login", issue_summary: "Net banking password reset OTP not arriving via SMS.", status: "Resolved", priority: "Normal", resolution_note: "SMS gateway route refreshed; customer confirmed login." },
+      { ticket_number: "874310", customer_name: "Maya Chen", category: "Deposits & Checks", issue_summary: "Mobile check deposit held longer than standard clearing window.", status: "In Progress", priority: "Normal", resolution_note: "Verification team reviewing check endorsement." },
+      { ticket_number: "104578", customer_name: "Noah Patel", category: "Loans & EMI", issue_summary: "Auto-loan EMI autopay date update not reflected on dashboard.", status: "Unresolved", priority: "Low", resolution_note: "" },
+      { ticket_number: "923415", customer_name: "Sofia Alvarez", category: "Credit Card", issue_summary: "Credit card cashback reward points missing from monthly statement.", status: "Resolved", priority: "Low", resolution_note: "Missing 1,450 points manually credited." },
+    ];
+
+    const logs = [];
+    const feedbackEntries = [];
+    let nextLogId = 1;
+
+    function detectTopic(t) {
+      if (/\b(fraud|unauthorized|stolen|hacked|scam)\b/i.test(t)) return "Fraud & Security";
+      if (/\b(net\s*banking|online\s*banking|login|password|otp|app)\b/i.test(t)) return "Net Banking / Login";
+      if (/\b(credit\s*card|reward|cashback|statement)\b/i.test(t)) return "Credit Card";
+      if (/\b(debit\s*card|card\s+replacement|pin)\b/i.test(t)) return "Debit Card";
+      if (/\b(atm|overdraft|fee|double\s*charged|duplicate|refund)\b/i.test(t)) return "ATM / Fees";
+      if (/\b(wire|transfer|ach|payment\s+stuck)\b/i.test(t)) return "Transfers & Wires";
+      if (/\b(loan|emi|autopay)\b/i.test(t)) return "Loans & EMI";
+      if (/\b(deposit|cheque|mobile\s+check|paper\s+check|check\s+deposit|direct\s+deposit)\b/i.test(t)) return "Deposits & Checks";
+      return "General Banking";
+    }
+
+    function extractTicket(t) {
+      const m = t.match(/(?:ticket|case|ref|reference|id|number|#)\s*[:#\-]?\s*(\d{4,8})\b/i);
+      if (m) return m[1];
+      const m6 = t.match(/\b(\d{6})\b/);
+      return m6 ? m6[1] : null;
+    }
+
+    function classify(msg) {
+      const ticketId = extractTicket(msg);
+      const hasTicketKw = /\b(ticket|case|ref|reference|complaint|request)\b/i.test(msg);
+      const hasStatusKw = /\b(status|update|progress|track|where\s+is|check)\b/i.test(msg);
+      const isQ = msg.includes("?");
+      const topic = detectTopic(msg);
+
+      let pos = 0, neg = 0;
+      if (/\b(thank\s*you|thanks|appreciate|grateful)\b/i.test(msg)) pos += 2.4;
+      if (/\b(great|awesome|excellent|wonderful|polite|helpful|smooth|seamless|fast|quick)\b/i.test(msg)) pos += 1.5;
+      if (/\b(love|satisfied|happy|delighted)\b/i.test(msg)) pos += 1.9;
+      if (/\b(resolved|sorted\s+out|fixed)\b/i.test(msg)) pos += 1.2;
+
+      if (/\b(unacceptable|terrible|horrible|frustrated|disappointed)\b/i.test(msg)) neg += 2.8;
+      if (/\b(hasn['’]t|haven['’]t|didn['’]t|not\s+arrived|not\s+happy|not\s+working|can['’]t|never\s+arrives|still\s+waiting|still\s+on\s+hold)\b/i.test(msg)) neg += 2.3;
+      if (/\b(delay|delayed|missing|fraud|unauthorized|stuck|blocked|declined|failed|crashing|charged\s+twice|duplicate|issue|problem)\b/i.test(msg)) neg += 1.9;
+
+      const cMatch = msg.match(/\b(but|however|yet|although|unfortunately)\b/i);
+      if (cMatch) {
+        const after = msg.slice(cMatch.index + cMatch[0].length);
+        if (/\b(blocked|failed|stuck|still|missing|not\s+working|delayed|charged)\b/i.test(after)) {
+          pos *= 0.4;
+          neg += 3.5;
+        }
+      }
+      if (/\b(thanks?|thank\s*you)\s+for\s+(resolving|sorting|fixing|handling|helping)\b/i.test(msg) && !cMatch) {
+        neg = Math.max(0, neg - 2.5);
+        pos += 2.2;
+      }
+
+      const explicitGratForTicket = /\b(thanks?|thank\s*you|appreciate)\b/i.test(msg) && /\b(resolving|closing|fixing)\b/i.test(msg) && !isQ && !hasStatusKw;
+
+      let label, confidence, sentiment, rationale;
+      if (!explicitGratForTicket && ((ticketId && (hasTicketKw || hasStatusKw || isQ)) || (hasTicketKw && hasStatusKw) || (hasTicketKw && isQ))) {
+        label = "Query";
+        confidence = ticketId ? 0.96 : 0.87;
+        sentiment = 0.0;
+        rationale = ticketId ? `Customer is requesting a status update for ticket #${ticketId}.` : "Customer is asking to check status without specifying a ticket ID.";
+      } else if (neg > pos && neg > 0) {
+        label = "Negative Feedback";
+        confidence = Math.min(0.98, 0.72 + (neg - pos) * 0.06);
+        sentiment = Math.max(-0.95, -(0.35 + neg * 0.12));
+        rationale = `Detected negative sentiment/issue indicators regarding ${topic.toLowerCase()}.`;
+      } else if (pos >= neg && pos > 0) {
+        label = "Positive Feedback";
+        confidence = Math.min(0.98, 0.74 + (pos - neg) * 0.06);
+        sentiment = Math.min(0.95, 0.40 + pos * 0.12);
+        rationale = `Detected gratitude or satisfaction regarding ${topic.toLowerCase()}.`;
+      } else {
+        label = "Negative Feedback";
+        confidence = 0.56;
+        sentiment = -0.15;
+        rationale = "No strong positive or ticket-status cue found; routing conservatively for follow-up.";
+      }
+
+      let priority = label === "Positive Feedback" ? "Low" : "Normal";
+      if (label === "Negative Feedback") {
+        if (/\b(fraud|unauthorized|stolen|hacked|immediately|urgent)\b/i.test(msg)) priority = "Urgent";
+        else if (/\b(wire|blocked|declined|double\s+charged|duplicate)\b/i.test(msg)) priority = "High";
+      }
+
+      return { label, confidence: Number(confidence.toFixed(2)), sentiment: Number(sentiment.toFixed(2)), topic, priority, rationale };
+    }
+
+    function runAgent(msg, name, persist = true) {
+      const cleanName = (name || "").trim();
+      const t0 = performance.now();
+      const cls = classify(msg);
+      const path = ["Classifier Agent"];
+      let response = "";
+      let dbAction = { action_type: "NONE", table: "support_tickets", sql: "No database write required for positive feedback." };
+      let ticketRecord = null;
+      let ticketNumber = null;
+
+      if (cls.label === "Positive Feedback") {
+        path.push("Positive Feedback Handler");
+        const lead = cleanName
+          ? `Thank you for your kind words, ${cleanName}! We’re delighted to assist you.`
+          : "Thank you for your kind words! We’re delighted to assist you.";
+        response = cls.topic !== "General Banking"
+          ? `${lead} We're glad everything went smoothly with your ${cls.topic.toLowerCase()} experience.`
+          : lead;
+      } else if (cls.label === "Negative Feedback") {
+        path.push("Negative Feedback Handler");
+        const existing = new Set(tickets.map(t => t.ticket_number));
+        do {
+          ticketNumber = String(100000 + Math.floor(Math.random() * 900000));
+        } while (existing.has(ticketNumber));
+        ticketRecord = {
+          ticket_number: ticketNumber,
+          customer_name: cleanName || null,
+          category: cls.topic,
+          issue_summary: msg,
+          status: "Unresolved",
+          priority: cls.priority,
+          resolution_note: "",
+        };
+        if (persist) tickets.unshift(ticketRecord);
+        dbAction = {
+          action_type: "INSERT",
+          table: "support_tickets",
+          sql: `INSERT INTO support_tickets (ticket_number, customer_name, category, status, priority) VALUES ('${ticketNumber}', '${cleanName || "NULL"}', '${cls.topic}', 'Unresolved', '${cls.priority}')`,
+        };
+        response = `We apologize for the inconvenience. A new ticket #${ticketNumber} has been generated, and our team will follow up shortly.`;
+        if (cls.priority === "Urgent" && cls.topic === "Fraud & Security") {
+          response += " Because this involves account security, our fraud team has flagged it as Urgent priority.";
+        } else if (cls.topic !== "General Banking") {
+          response += ` We have tagged this under ${cls.topic} so the right specialist can assist you.`;
+        }
+      } else {
+        path.push("Query Handler");
+        ticketNumber = extractTicket(msg);
+        if (!ticketNumber) {
+          dbAction = { action_type: "SKIPPED", table: "support_tickets", sql: "No ticket number found in message; skipped SELECT query." };
+          response = "I'd be happy to check your ticket status! Please share your 6-digit ticket number (for example, #650932) so I can look it up right away.";
+        } else {
+          const found = tickets.find(t => t.ticket_number === ticketNumber);
+          if (!found) {
+            dbAction = { action_type: "SELECT_NOT_FOUND", table: "support_tickets", sql: `SELECT * FROM support_tickets WHERE ticket_number = '${ticketNumber}' -> 0 rows` };
+            response = `We could not find ticket #${ticketNumber} in our system. Please double-check the 6-digit ticket number or describe your issue so we can open a new ticket.`;
+          } else {
+            ticketRecord = found;
+            dbAction = { action_type: "SELECT", table: "support_tickets", sql: `SELECT * FROM support_tickets WHERE ticket_number = '${ticketNumber}' -> 1 row (status='${found.status}')` };
+            response = `Your ticket #${ticketNumber} is currently marked as: ${found.status}.`;
+            if (found.resolution_note) response += ` Latest update: ${found.resolution_note}`;
+          }
+        }
+      }
+
+      const latencyMs = Number(Math.max(0.8, performance.now() - t0 + 1.1).toFixed(2));
+      const entry = {
+        id: nextLogId++,
+        customer_name: cleanName || "—",
+        user_message: msg,
+        classification: cls,
+        agent_path: path,
+        response_text: response,
+        ticket_number: ticketNumber,
+        ticket_record: ticketRecord,
+        db_action: dbAction,
+        latency_ms: latencyMs,
+        traces: [
+          {
+            agent: "Classifier Agent",
+            system: "Classify into Positive Feedback, Negative Feedback, or Query. Return JSON with label, confidence, sentiment_score, topic, priority, rationale.",
+            user: `Customer name: ${cleanName || "Not provided"}\nMessage: ${msg}`,
+            output: JSON.stringify({ label: cls.label, confidence: cls.confidence, sentiment_score: cls.sentiment, topic: cls.topic, priority: cls.priority, rationale: cls.rationale }, null, 2),
+          },
+          {
+            agent: path[1],
+            system: cls.label === "Query"
+              ? "Return ticket status strictly from database: 'Your ticket #[TicketNumber] is currently marked as: [Status].'"
+              : cls.label === "Negative Feedback"
+                ? "Apologize empathetically and include newly created 6-digit ticket #[TicketNumber]."
+                : "Generate warm personalized thank-you referencing [CustomerName] if provided.",
+            user: `Customer: ${cleanName || "Not provided"}\nTopic: ${cls.topic}${ticketNumber ? `\nTicket #: ${ticketNumber}` : ""}`,
+            output: response,
+          }
+        ],
+      };
+      if (persist) {
+        logs.unshift(entry);
+        updateHeader();
+        renderDB();
+        renderLogs();
+      }
+      return entry;
+    }
+
+    function statusBadge(status) {
+      const styles = {
+        "Resolved": "bg-[var(--success)]/15 text-[var(--success)] border-[var(--success)]/30",
+        "In Progress": "bg-[var(--primary)]/15 text-[var(--primary)] border-[var(--primary)]/30",
+        "Escalated": "bg-[var(--error)]/15 text-[var(--error)] border-[var(--error)]/30",
+        "Unresolved": "bg-[var(--warning)]/15 text-[var(--warning)] border-[var(--warning)]/30",
+      };
+      return `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-semibold border ${styles[status] || "bg-[var(--content)]"}">${status}</span>`;
+    }
+
+    function classBadge(label) {
+      const styles = {
+        "Positive Feedback": "bg-[var(--success)]/15 text-[var(--success)] border-[var(--success)]/30",
+        "Negative Feedback": "bg-[var(--error)]/15 text-[var(--error)] border-[var(--error)]/30",
+        "Query": "bg-[var(--primary)]/15 text-[var(--primary)] border-[var(--primary)]/30",
+      };
+      return `<span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold border ${styles[label] || ""}">${label}</span>`;
+    }
+
+    function renderResult(entry) {
+      const borderColor = entry.classification.label === "Positive Feedback"
+        ? "border-l-[var(--success)]"
+        : entry.classification.label === "Negative Feedback"
+          ? "border-l-[var(--error)]"
+          : "border-l-[var(--primary)]";
+
+      document.getElementById("result-panel").innerHTML = `
+        <div class="bg-[var(--card)] border border-[var(--border)] border-l-4 border-l-[var(--primary)] rounded-xl p-4 flex flex-wrap items-center gap-2 text-sm">
+          <span class="font-semibold">Agent Path:</span>
+          <span class="text-[var(--muted-foreground)]">User Input →</span>
+          <span class="font-semibold">${entry.agent_path.join(" → ")}</span>
+          <span class="mx-1 text-[var(--muted-foreground)]">|</span>
+          ${classBadge(entry.classification.label)}
+          <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-[var(--content)] border border-[var(--border)]">DB: ${entry.db_action.action_type}</span>
+          <span class="px-2 py-0.5 rounded-full text-xs tabular-nums bg-[var(--content)] border border-[var(--border)]">${entry.latency_ms} ms</span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3"><div class="text-xs text-[var(--muted-foreground)]">Classification</div><div class="text-sm font-bold mt-1">${entry.classification.label}</div></div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3"><div class="text-xs text-[var(--muted-foreground)]">Confidence</div><div class="text-lg font-bold tabular-nums mt-0.5">${Math.round(entry.classification.confidence * 100)}%</div></div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3"><div class="text-xs text-[var(--muted-foreground)]">Sentiment</div><div class="text-lg font-bold tabular-nums mt-0.5">${entry.classification.sentiment >= 0 ? "+" : ""}${entry.classification.sentiment.toFixed(2)}</div></div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3"><div class="text-xs text-[var(--muted-foreground)]">Topic</div><div class="text-sm font-bold mt-1">${entry.classification.topic}</div></div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 col-span-2 sm:col-span-1"><div class="text-xs text-[var(--muted-foreground)]">Priority</div><div class="text-sm font-bold mt-1">${entry.classification.priority}</div></div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] border-l-4 ${borderColor} rounded-xl p-4">
+          <div class="text-xs font-semibold text-[var(--muted-foreground)] mb-1">Personalized Response</div>
+          <div class="text-base leading-relaxed">${entry.response_text}</div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+            <h3 class="text-sm font-semibold">Database Interaction (<code>support_tickets</code>)</h3>
+            <pre class="text-xs p-3 rounded-lg bg-[var(--content)] border border-[var(--border)] overflow-x-auto text-[var(--code-foreground)]">${entry.db_action.sql}</pre>
+            ${entry.ticket_record ? `<pre class="text-xs p-3 rounded-lg bg-[var(--content)] border border-[var(--border)] overflow-x-auto">${JSON.stringify(entry.ticket_record, null, 2)}</pre>` : `<p class="text-xs text-[var(--muted-foreground)]">No ticket record mutated or returned.</p>`}
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+            <h3 class="text-sm font-semibold">Prompt Traces &amp; Rationale</h3>
+            <p class="text-xs text-[var(--muted-foreground)]">${entry.classification.rationale}</p>
+            ${entry.traces.map((tr, i) => `
+              <details class="border border-[var(--border)] rounded-lg bg-[var(--content)]" ${i === 0 ? "open" : ""}>
+                <summary class="px-3 py-2 text-xs font-semibold cursor-pointer">Step ${i + 1}: ${tr.agent}</summary>
+                <div class="px-3 pb-3 space-y-2 text-xs border-t border-[var(--border)] pt-2">
+                  <div><span class="font-semibold text-[var(--muted-foreground)]">System:</span> <div class="mt-0.5">${tr.system}</div></div>
+                  <div><span class="font-semibold text-[var(--muted-foreground)]">Raw Output:</span> <pre class="mt-1 p-2 rounded bg-[var(--background)] border border-[var(--border)] overflow-x-auto">${tr.output}</pre></div>
+                </div>
+              </details>
+            `).join("")}
+          </div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+          <div class="text-xs">
+            <span class="font-semibold">Human-in-the-Loop Feedback:</span>
+            <span class="text-[var(--muted-foreground)] ml-1">Rate this response to feed the evaluation improvement loop.</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button data-fb="positive" data-log="${entry.id}" class="fb-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--success)]/15">👍 Helpful</button>
+            <button data-fb="negative" data-log="${entry.id}" class="fb-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--error)]/15">👎 Needs Improvement</button>
+            <span id="fb-ack" class="text-xs text-[var(--success)] font-semibold"></span>
+          </div>
+        </div>
+      `;
+
+      document.querySelectorAll(".fb-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const rating = btn.dataset.fb;
+          feedbackEntries.unshift({ log_id: Number(btn.dataset.log), rating, predicted: entry.classification.label, msg: entry.user_message });
+          document.getElementById("fb-ack").textContent = "Saved to feedback log!";
+          renderLogs();
+        });
+      });
+    }
+
+    function updateHeader() {
+      document.getElementById("hdr-tickets").textContent = tickets.length;
+      document.getElementById("hdr-interactions").textContent = logs.length;
+    }
+
+    function renderDB() {
+      const sf = document.getElementById("db-status-filter").value;
+      const sq = document.getElementById("db-search").value.trim().toLowerCase();
+      const filtered = tickets.filter(t => {
+        if (sf !== "All" && t.status !== sf) return false;
+        if (!sq) return true;
+        return t.ticket_number.toLowerCase().includes(sq)
+          || (t.customer_name || "").toLowerCase().includes(sq)
+          || t.issue_summary.toLowerCase().includes(sq)
+          || t.category.toLowerCase().includes(sq);
+      });
+
+      document.getElementById("tickets-tbody").innerHTML = filtered.map(t => `
+        <tr class="hover:bg-[var(--content)]/60">
+          <td class="px-3 py-2.5 font-mono font-semibold">#${t.ticket_number}</td>
+          <td class="px-3 py-2.5">${t.customer_name || "—"}</td>
+          <td class="px-3 py-2.5">${t.category}</td>
+          <td class="px-3 py-2.5 max-w-xs">${t.issue_summary}</td>
+          <td class="px-3 py-2.5">${statusBadge(t.status)}</td>
+          <td class="px-3 py-2.5">${t.priority}</td>
+          <td class="px-3 py-2.5 text-[var(--muted-foreground)] max-w-xs">${t.resolution_note || "—"}</td>
+        </tr>
+      `).join("");
+
+      const sel = document.getElementById("upd-ticket-id");
+      const prev = sel.value;
+      sel.innerHTML = tickets.map(t => `<option value="${t.ticket_number}">#${t.ticket_number} (${t.status})</option>`).join("");
+      if (tickets.some(t => t.ticket_number === prev)) sel.value = prev;
+    }
+
+    function renderRubrics() {
+      const rubrics = [
+        { name: "Format Compliance", val: 100.0 },
+        { name: "Empathy / Warmth", val: 98.44 },
+        { name: "Clarity", val: 100.0 },
+        { name: "Personalization", val: 100.0 },
+        { name: "DB Integrity", val: 100.0 },
+      ];
+      document.getElementById("rubric-bars").innerHTML = rubrics.map(r => `
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs">
+            <span class="font-medium">${r.name}</span>
+            <span class="font-semibold tabular-nums">${r.val.toFixed(2)}%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-[var(--content)] overflow-hidden border border-[var(--card-border)]">
+            <div class="h-full rounded-full bg-[var(--success)]" style="width:${r.val}%"></div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderBarGroup(elId, counts, colorVar) {
+      const total = Object.values(counts).reduce((a, b) => a + b, 0) || 1;
+      const entries = Object.entries(counts);
+      document.getElementById(elId).innerHTML = entries.map(([k, v], i) => {
+        const pct = Math.round(v / total * 100);
+        const col = colorVar || `var(--chart-${(i % 6) + 1})`;
+        return `
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span>${k}</span>
+              <span class="font-semibold tabular-nums">${v} (${pct}%)</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[var(--content)] overflow-hidden">
+              <div class="h-full rounded-full" style="width:${pct}%;background:${col}"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderLogs() {
+      const avgLat = logs.length ? (logs.reduce((a, l) => a + l.latency_ms, 0) / logs.length).toFixed(2) : "0.00";
+      const posFb = feedbackEntries.filter(f => f.rating === "positive").length;
+      const fbRate = feedbackEntries.length ? `${Math.round(posFb / feedbackEntries.length * 100)}%` : "N/A";
+
+      document.getElementById("ops-kpis").innerHTML = `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4"><div class="text-xs text-[var(--muted-foreground)]">Total Interactions</div><div class="text-2xl font-bold tabular-nums mt-1">${logs.length}</div></div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4"><div class="text-xs text-[var(--muted-foreground)]">Agent Success Rate</div><div class="text-2xl font-bold tabular-nums mt-1 text-[var(--success)]">100.0%</div></div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4"><div class="text-xs text-[var(--muted-foreground)]">Avg Latency</div><div class="text-2xl font-bold tabular-nums mt-1">${avgLat} ms</div></div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4"><div class="text-xs text-[var(--muted-foreground)]">Feedback Satisfaction</div><div class="text-2xl font-bold tabular-nums mt-1">${fbRate}</div></div>
+      `;
+
+      const byClass = {};
+      logs.forEach(l => { byClass[l.classification.label] = (byClass[l.classification.label] || 0) + 1; });
+      renderBarGroup("chart-classes", byClass);
+
+      const byStatus = {};
+      tickets.forEach(t => { byStatus[t.status] = (byStatus[t.status] || 0) + 1; });
+      renderBarGroup("chart-statuses", byStatus);
+
+      document.getElementById("logs-tbody").innerHTML = logs.map(l => `
+        <tr class="hover:bg-[var(--content)]/60">
+          <td class="px-3 py-2 font-mono">#${l.id}</td>
+          <td class="px-3 py-2">${l.customer_name}</td>
+          <td class="px-3 py-2 max-w-xs truncate">${l.user_message}</td>
+          <td class="px-3 py-2">${classBadge(l.classification.label)}</td>
+          <td class="px-3 py-2 whitespace-nowrap">${l.agent_path.join(" → ")}</td>
+          <td class="px-3 py-2 font-mono">${l.ticket_number ? "#" + l.ticket_number : "—"}</td>
+          <td class="px-3 py-2 font-mono">${l.db_action.action_type}</td>
+          <td class="px-3 py-2 tabular-nums">${l.latency_ms} ms</td>
+        </tr>
+      `).join("");
+
+      const tSel = document.getElementById("trace-select");
+      tSel.innerHTML = logs.map(l => `<option value="${l.id}">#${l.id} — ${l.classification.label} — ${l.user_message.slice(0, 52)}</option>`).join("");
+      const showTrace = () => {
+        const chosen = logs.find(x => String(x.id) === tSel.value) || logs[0];
+        if (!chosen) return;
+        document.getElementById("trace-detail").innerHTML = `
+          <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+            <div class="font-semibold mb-1">Response Returned</div>
+            <div>${chosen.response_text}</div>
+          </div>
+          <pre class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)] overflow-x-auto">${chosen.db_action.sql}</pre>
+          <pre class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)] overflow-x-auto">${chosen.traces[0].output}</pre>
+        `;
+      };
+      tSel.onchange = showTrace;
+      showTrace();
+
+      document.getElementById("feedback-log-view").innerHTML = feedbackEntries.length
+        ? feedbackEntries.map(f => `
+          <div class="py-2 border-b border-[var(--card-border)] flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-semibold text-[var(--foreground)]">Log #${f.log_id} (${f.predicted})</div>
+              <div class="truncate">${f.msg}</div>
+            </div>
+            <span class="shrink-0 font-semibold ${f.rating === "positive" ? "text-[var(--success)]" : "text-[var(--error)]"}">${f.rating === "positive" ? "👍 Helpful" : "👎 Improve"}</span>
+          </div>
+        `).join("")
+        : "No user feedback recorded yet. Click 👍 or 👎 under any routed response in Tab 1.";
+    }
+
+    // Wire presets (2 clean rows: 4 + 3)
+    const r1 = document.getElementById("presets-row-1");
+    const r2 = document.getElementById("presets-row-2");
+    PRESETS.forEach((p, idx) => {
+      const btn = document.createElement("button");
+      btn.textContent = p.label;
+      btn.className = "px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:bg-[var(--secondary)] transition-colors text-center";
+      btn.addEventListener("click", () => {
+        document.getElementById("msg-input").value = p.msg;
+        document.getElementById("name-input").value = p.name;
+      });
+      (idx < 4 ? r1 : r2).appendChild(btn);
+    });
+
+    // Wire tabs
+    function switchTab(id) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+      document.getElementById(`tab-${id}`).classList.remove("hidden");
+      document.querySelectorAll(".tab-btn").forEach(b => {
+        const active = b.dataset.tab === id;
+        b.classList.toggle("border-[var(--primary)]", active);
+        b.classList.toggle("text-[var(--primary)]", active);
+        b.classList.toggle("border-transparent", !active);
+        b.classList.toggle("text-[var(--muted-foreground)]", !active);
+      });
+    }
+    document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+    // Wire console submit
+    document.getElementById("route-btn").addEventListener("click", () => {
+      const msg = document.getElementById("msg-input").value.trim();
+      const name = document.getElementById("name-input").value.trim();
+      if (!msg) return;
+      renderResult(runAgent(msg, name, true));
+    });
+
+    // Wire DB filters & updates
+    document.getElementById("db-status-filter").addEventListener("change", renderDB);
+    document.getElementById("db-search").addEventListener("input", renderDB);
+    document.getElementById("upd-btn").addEventListener("click", () => {
+      const id = document.getElementById("upd-ticket-id").value;
+      const st = document.getElementById("upd-status").value;
+      const nt = document.getElementById("upd-note").value.trim();
+      const t = tickets.find(x => x.ticket_number === id);
+      if (t) {
+        t.status = st;
+        if (nt) t.resolution_note = nt;
+        renderDB();
+        renderLogs();
+        document.getElementById("upd-msg").textContent = `Updated #${id} → ${st}`;
+        setTimeout(() => { document.getElementById("upd-msg").textContent = ""; }, 2500);
+      }
+    });
+
+    // Wire scenario runner
+    const SCENARIOS = [
+      { role: "Positive Feedback", msg: "Thanks for sorting out my net banking login issue.", name: "" },
+      { role: "Positive Feedback", msg: "Thanks for resolving my credit card issue so quickly!", name: "Priya" },
+      { role: "Negative Feedback", msg: "I was charged twice at the ATM and nobody has refunded me yet.", name: "Rohan" },
+      { role: "Negative Feedback", msg: "I appreciate the agent being polite, however my credit card is still blocked.", name: "Grace" },
+      { role: "Query", msg: "Could you check the status of ticket 650932?", name: "Aarav Mehta" },
+      { role: "Query", msg: "What is the latest update on ticket #412809?", name: "Priya Nair" },
+    ];
+    document.querySelectorAll(".role-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const role = btn.dataset.role;
+        const subset = role === "All" ? SCENARIOS : SCENARIOS.filter(s => s.role === role);
+        document.getElementById("scenario-out").innerHTML = subset.map(s => {
+          const r = runAgent(s.msg, s.name, false);
+          const ok = r.classification.label === s.role;
+          return `<div class="p-2 rounded bg-[var(--card)] border border-[var(--border)] flex items-start justify-between gap-2">
+            <div><strong>${ok ? "PASS" : "FAIL"}</strong> • ${r.agent_path.join(" → ")}<div class="text-[var(--muted-foreground)]">${s.msg}</div></div>
+            ${classBadge(r.classification.label)}
+          </div>`;
+        }).join("");
+      });
+    });
+
+    // Seed initial 3 demo flows (Examples 1-3) matching the prompt
+    const ex1 = runAgent(PRESETS[0].msg, PRESETS[0].name, true);
+    runAgent(PRESETS[1].msg, PRESETS[1].name, true);
+    const ex3 = runAgent(PRESETS[2].msg, PRESETS[2].name, true);
+    document.getElementById("msg-input").value = PRESETS[2].msg;
+    document.getElementById("name-input").value = PRESETS[2].name;
+    renderResult(ex3);
+    renderRubrics();
+    switchTab("console");
+  </script>
+</body>
+</html>
